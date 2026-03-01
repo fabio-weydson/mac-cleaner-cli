@@ -1,23 +1,29 @@
-import { BaseScanner } from './base-scanner.js';
-import { CATEGORIES, type ScanResult, type ScannerOptions, type CleanableItem } from '../types.js';
-import { exists, getSize } from '../utils/index.js';
-import { readdir, stat, access } from 'fs/promises';
-import { join } from 'path';
-import { homedir } from 'os';
+import { BaseScanner } from "./base-scanner.js";
+import {
+  CATEGORIES,
+  type ScanResult,
+  type ScannerOptions,
+  type CleanableItem,
+} from "../types.js";
+import { exists, getSize } from "../utils/index.js";
+import { readdir, stat, access } from "fs/promises";
+import { join } from "path";
+import { homedir } from "os";
 
 const DEFAULT_SEARCH_PATHS = [
-  join(homedir(), 'Projects'),
-  join(homedir(), 'Developer'),
-  join(homedir(), 'Code'),
-  join(homedir(), 'dev'),
-  join(homedir(), 'workspace'),
-  join(homedir(), 'repos'),
+  join(homedir(), "Projects"),
+  join(homedir(), "Developer"),
+  join(homedir(), "Code"),
+  join(homedir(), "dev"),
+  join(homedir(), "workspace"),
+  join(homedir(), "repos"),
+  join(homedir(), "www"),
 ];
 
-const DEFAULT_DAYS_OLD = 30;
+const DEFAULT_DAYS_OLD = 15;
 
 export class NodeModulesScanner extends BaseScanner {
-  category = CATEGORIES['node-modules'];
+  category = CATEGORIES["node-modules"];
 
   async scan(options?: ScannerOptions): Promise<ScanResult> {
     const items: CleanableItem[] = [];
@@ -39,7 +45,7 @@ export class NodeModulesScanner extends BaseScanner {
     dir: string,
     daysOld: number,
     maxDepth: number,
-    currentDepth = 0
+    currentDepth = 0,
   ): Promise<CleanableItem[]> {
     const items: CleanableItem[] = [];
 
@@ -50,18 +56,20 @@ export class NodeModulesScanner extends BaseScanner {
 
       for (const entry of entries) {
         if (!entry.isDirectory()) continue;
-        if (entry.name.startsWith('.')) continue;
+        if (entry.name.startsWith(".")) continue;
 
         const fullPath = join(dir, entry.name);
 
-        if (entry.name === 'node_modules') {
+        if (entry.name === "node_modules") {
           const parentDir = dir;
-          const packageJsonPath = join(parentDir, 'package.json');
+          const packageJsonPath = join(parentDir, "package.json");
 
           try {
             await access(packageJsonPath);
             const parentStats = await stat(parentDir);
-            const daysSinceModified = (Date.now() - parentStats.mtime.getTime()) / (1000 * 60 * 60 * 24);
+            const daysSinceModified =
+              (Date.now() - parentStats.mtime.getTime()) /
+              (1000 * 60 * 60 * 24);
 
             if (daysSinceModified >= daysOld) {
               const size = await getSize(fullPath);
@@ -90,7 +98,12 @@ export class NodeModulesScanner extends BaseScanner {
             }
           }
         } else {
-          const subItems = await this.findNodeModules(fullPath, daysOld, maxDepth, currentDepth + 1);
+          const subItems = await this.findNodeModules(
+            fullPath,
+            daysOld,
+            maxDepth,
+            currentDepth + 1,
+          );
           items.push(...subItems);
         }
       }
@@ -102,8 +115,7 @@ export class NodeModulesScanner extends BaseScanner {
   }
 
   private getProjectName(projectPath: string): string {
-    const parts = projectPath.split('/');
+    const parts = projectPath.split("/");
     return parts[parts.length - 1] || projectPath;
   }
 }
-
